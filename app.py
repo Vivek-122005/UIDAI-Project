@@ -106,6 +106,11 @@ bio_intensive_states = int((state_df["lifecycle_type"] == "Biometric-Intensive")
 west_bengal = state_df.loc[state_df["state_canonical"] == "WEST BENGAL"].iloc[0]
 valid_states = state_df["state_canonical"].nunique()
 district_count = district_df[["state_canonical", "district"]].drop_duplicates().shape[0]
+peak_activity_row = national_df.loc[national_df["total_aadhaar_activity"].idxmax()]
+maintenance_share = (
+    national_df["total_demo_updates"].sum() + national_df["total_bio_updates"].sum()
+) / activity_total * 100
+top_volume_states = state_df.sort_values("total_aadhaar_activity", ascending=False).head(3)
 
 st.title("Aadhaar Lifecycle Intelligence")
 st.markdown(
@@ -228,6 +233,32 @@ st.info(
     f"{compact_number(top_state['total_aadhaar_activity'])} transactions. West Bengal stands out in the top-volume group because "
     "demographic updates, not biometrics, account for the largest share of its activity."
 )
+
+st.markdown("## Analysis Output Summary")
+summary_cols = st.columns(2)
+with summary_cols[0]:
+    st.markdown("### What the Data Shows")
+    st.markdown(
+        f"""
+        1. **Aadhaar activity is maintenance-led:** updates make up **{pct(maintenance_share)}** of all processed activity, while enrolments account for **{pct(100 - maintenance_share)}**.
+        2. **Biometric updates are the main workload:** biometric activity contributes **{pct(bio_share)}** overall, the largest share among all three activity types.
+        3. **The strongest biometric surge happened in April 2025:** biometric share reached **{pct(peak_bio_row['pct_bio_update'])}**, then stayed above **80%** through June.
+        4. **National activity peaked in {int(peak_activity_row['year'])}-{int(peak_activity_row['month']):02d}:** the month recorded **{compact_number(peak_activity_row['total_aadhaar_activity'])}** total transactions.
+        5. **Top-volume states are concentrated:** {", ".join(top_volume_states["state_canonical"].str.title())} together represent the biggest state-level demand centers in the dataset.
+        """
+    )
+
+with summary_cols[1]:
+    st.markdown("### Why It Matters")
+    st.markdown(
+        f"""
+        1. **Operations should be designed for updates, not only new enrolments:** the data shows mature identity maintenance is now the dominant workload.
+        2. **Capacity planning needs seasonal awareness:** April-June biometric spikes can create queue pressure if centers are staffed using flat monthly assumptions.
+        3. **State strategies should differ:** West Bengal's **{pct(west_bengal['pct_demo_update'])}** demographic-update share points to a different service mix than biometric-heavy states.
+        4. **District stress is highly localized:** the top **6** stress districts are all in Maharashtra, making it a clear priority region for surge planning.
+        5. **The analysis creates a deployable decision layer:** monthly trends, state profiles, and district stress rankings convert raw CSV activity logs into operational signals.
+        """
+    )
 
 st.divider()
 st.caption(
